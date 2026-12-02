@@ -2,13 +2,19 @@ import { useState } from "react";
 import { View, Text, TouchableOpacity, StyleSheet, Linking } from "react-native";
 
 import { montarMensagemConfirmacao, confirmarConsultaPorSms } from "../../services/sms";
+import { agendarLembreteConsulta } from "../../services/notificacoes";
 
 const TELEFONE_CLINICA = "+5511999990000";
 
+// Data de exemplo sempre 7 dias no futuro, para a demonstração nunca cair
+// no passado (o que impediria agendar o lembrete).
+const DATA_CONSULTA_EXEMPLO = new Date(Date.now() + 7 * 24 * 60 * 60000);
+
 const CONSULTA_EXEMPLO = {
   paciente: "Ana Souza",
-  data: "10/12/2026",
+  data: DATA_CONSULTA_EXEMPLO.toLocaleDateString("pt-BR"),
   hora: "14:30",
+  dataISO: DATA_CONSULTA_EXEMPLO.toISOString(),
   medico: "Dr. Roberto Alves",
 };
 
@@ -37,6 +43,27 @@ export default function ConfirmarConsultaScreen({ onVoltar }) {
     Linking.openURL(`tel:${TELEFONE_CLINICA}`);
   }
 
+  async function handleAtivarLembrete() {
+    setAviso("");
+    setSucesso("");
+
+    const id = await agendarLembreteConsulta(
+      CONSULTA_EXEMPLO.dataISO,
+      30,
+      "Lembrete de consulta",
+      `Sua consulta com ${CONSULTA_EXEMPLO.medico} é em 30 minutos.`
+    );
+
+    if (id) {
+      setSucesso("Lembrete ativado!");
+      return;
+    }
+
+    setAviso(
+      "Não foi possível agendar o lembrete — verifique a permissão de notificação."
+    );
+  }
+
   return (
     <View style={styles.container}>
       <TouchableOpacity onPress={onVoltar} style={styles.voltar}>
@@ -50,6 +77,10 @@ export default function ConfirmarConsultaScreen({ onVoltar }) {
 
       <TouchableOpacity style={styles.botaoPrimario} onPress={handleConfirmarPorSms}>
         <Text style={styles.textoBotaoPrimario}>📩 Confirmar por SMS</Text>
+      </TouchableOpacity>
+
+      <TouchableOpacity style={styles.botaoSecundario} onPress={handleAtivarLembrete}>
+        <Text style={styles.textoBotaoSecundario}>🔔 Ativar lembrete 30 min antes</Text>
       </TouchableOpacity>
 
       {sucesso ? <Text style={styles.sucesso}>{sucesso}</Text> : null}
