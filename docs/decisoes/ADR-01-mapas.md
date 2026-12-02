@@ -87,3 +87,13 @@ Aula 12), a tela de endereço mostra rua/bairro/cidade/UF e as coordenadas
 numéricas (lat/long) obtidas via geocoding (ADR-05), sem o componente de
 mapa. Quando a chave existir, o mesmo dado alimenta o `MapView` sem mudar a
 fonte de verdade do endereço.
+
+## Adendo — 2026-12-01
+
+Decisão original (Google Maps) mantida para o futuro, mas **adiada**: o
+squad não tem conta Google com faturamento habilitado antes do prazo de
+entrega. Implementado como substituto temporário: WebView carregando
+Leaflet + tiles do OpenStreetMap (`src/services/mapaHtml.js`), sem chave,
+sem cartão de crédito. Quando a chave do Google existir, troca-se só o
+conteúdo de `MapaClinicaScreen.js` pelo `MapView` do `react-native-maps` —
+a fonte das coordenadas (`geocoding.js`) não muda.

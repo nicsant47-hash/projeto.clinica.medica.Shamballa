@@ -9,6 +9,7 @@ import SobreClinicaScreen from "./src/screens/SobreClinicaScreen";
 import AreaLogadaScreen from "./src/screens/AreaLogadaScreen";
 import SinaisVitais from "./src/screens/Consulta/SinaisVitais";
 import ConfirmarConsultaScreen from "./src/screens/Consulta/ConfirmarConsultaScreen";
+import MapaClinicaScreen from "./src/screens/MapaClinicaScreen";
 import { removerToken } from "./src/services/auth";
 
 // Navegação simples por enquanto (sem lib de navegação ainda).
@@ -22,11 +23,13 @@ const TELAS = {
   AREA_LOGADA: "AREA_LOGADA",
   SINAIS_VITAIS: "SINAIS_VITAIS",
   CONFIRMAR_CONSULTA: "CONFIRMAR_CONSULTA",
+  MAPA_CLINICA: "MAPA_CLINICA",
 };
 
 export default function App() {
   const [telaAtual, setTelaAtual] = useState(TELAS.LOGIN);
   const [loginViaBiometria, setLoginViaBiometria] = useState(false);
+  const [coordenadasClinica, setCoordenadasClinica] = useState(null);
 
   return (
     <SafeAreaView style={styles.container}>
@@ -59,6 +62,17 @@ export default function App() {
       {telaAtual === TELAS.SOBRE_CLINICA && (
         <SobreClinicaScreen
           onVoltarParaLogin={() => setTelaAtual(TELAS.LOGIN)}
+          onVerMapa={(coordenadas) => {
+            setCoordenadasClinica(coordenadas);
+            setTelaAtual(TELAS.MAPA_CLINICA);
+          }}
+        />
+      )}
+
+      {telaAtual === TELAS.MAPA_CLINICA && (
+        <MapaClinicaScreen
+          coordenadas={coordenadasClinica}
+          onVoltar={() => setTelaAtual(TELAS.SOBRE_CLINICA)}
         />
       )}
 

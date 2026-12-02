@@ -13,7 +13,7 @@ const ENDERECO_CLINICA = {
   uf: "SP",
 };
 
-export default function SobreClinicaScreen({ onVoltarParaLogin }) {
+export default function SobreClinicaScreen({ onVoltarParaLogin, onVerMapa }) {
   const [coordenadas, setCoordenadas] = useState(null);
   const [carregando, setCarregando] = useState(true);
   const [aviso, setAviso] = useState("");
@@ -87,6 +87,15 @@ export default function SobreClinicaScreen({ onVoltarParaLogin }) {
         </Text>
       )}
       {!carregando && !coordenadas && aviso ? <Text style={styles.aviso}>{aviso}</Text> : null}
+
+      {coordenadas && (
+        <TouchableOpacity
+          style={styles.botaoDistancia}
+          onPress={() => onVerMapa(coordenadas)}
+        >
+          <Text style={styles.textoBotaoDistancia}>🗺️ Ver no mapa</Text>
+        </TouchableOpacity>
+      )}
 
       <Text style={styles.label}>Distância até você</Text>
       {distancia ? (
