@@ -1,4 +1,4 @@
-const BASE_URL = 'http://192.168.15.80:3000';
+const BASE_URL = process.env.EXPO_PUBLIC_API_BASE_URL || 'http://localhost:3000';
 
 // GET /medicos
 export const buscarMedicos = async () => {
@@ -54,4 +54,21 @@ export const excluirMedico = async (id) => {
     if (!resposta.ok) {
         throw new Error(`Erro HTTP ${resposta.status} ao excluir`);
     }
+};
+
+// POST /pacientes
+export const criarPaciente = async (dados) => {
+    const resposta = await fetch(`${BASE_URL}/pacientes`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(dados),
+    });
+
+    if (!resposta.ok) {
+        throw new Error(`Erro HTTP ${resposta.status} ao cadastrar`);
+    }
+
+    return await resposta.json();
 };
