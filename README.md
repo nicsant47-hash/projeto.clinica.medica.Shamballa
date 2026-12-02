@@ -112,3 +112,17 @@ chamada real à API. A interface de `sincronizarAgenda` já aceita
 - Push (Aula 9), mapa (Aula 12) e SMS (Aula 13): decisão já registrada em
   `docs/decisoes/`, implementação ainda pendente — ver as armadilhas
   anotadas em cada ADR antes de começar.
+
+## Em andamento — branch `feat/conclusao-funcionalidades` (01/12/2026)
+
+Plano completo em
+[docs/superpowers/plans/2026-12-01-conclusao-funcionalidades.md](docs/superpowers/plans/2026-12-01-conclusao-funcionalidades.md)
+(decisão em
+[docs/superpowers/specs/2026-12-01-conclusao-funcionalidades-design.md](docs/superpowers/specs/2026-12-01-conclusao-funcionalidades-design.md)),
+cobrindo as 7 tasks para fechar o checklist do squad (SMS, mapa,
+notificação, Bluetooth, correção do cadastro de paciente, README). Até o
+momento só a **Task 1 (infraestrutura de teste `jest-expo`, `npm test`)**
+foi concluída e commitada nesta branch — as Tasks 2 a 7 (correção da API do
+paciente, Bluetooth, SMS, notificação, mapa e a reescrita final deste
+README) ainda **não foram implementadas**. Continue pelo plano a partir da
+Task 2.
