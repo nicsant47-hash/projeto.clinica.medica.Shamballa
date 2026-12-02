@@ -7,6 +7,7 @@ import CadastroPacienteScreen from "./src/screens/CadastroPacienteScreen";
 import CadastroMedicoScreen from "./src/screens/CadastroMedicoScreen";
 import SobreClinicaScreen from "./src/screens/SobreClinicaScreen";
 import AreaLogadaScreen from "./src/screens/AreaLogadaScreen";
+import SinaisVitais from "./src/screens/Consulta/SinaisVitais";
 import { removerToken } from "./src/services/auth";
 
 // Navegação simples por enquanto (sem lib de navegação ainda).
@@ -18,6 +19,7 @@ const TELAS = {
   CADASTRO_MEDICO: "CADASTRO_MEDICO",
   SOBRE_CLINICA: "SOBRE_CLINICA",
   AREA_LOGADA: "AREA_LOGADA",
+  SINAIS_VITAIS: "SINAIS_VITAIS",
 };
 
 export default function App() {
@@ -68,7 +70,12 @@ export default function App() {
             await removerToken();
             setTelaAtual(TELAS.LOGIN);
           }}
+          onAbrirSinaisVitais={() => setTelaAtual(TELAS.SINAIS_VITAIS)}
         />
+      )}
+
+      {telaAtual === TELAS.SINAIS_VITAIS && (
+        <SinaisVitais onVoltar={() => setTelaAtual(TELAS.AREA_LOGADA)} />
       )}
     </SafeAreaView>
   );
