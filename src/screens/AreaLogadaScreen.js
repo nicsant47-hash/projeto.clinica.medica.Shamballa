@@ -3,7 +3,7 @@ import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
 // Tela placeholder pós-login. O objetivo aqui é só fechar o fluxo de
 // autenticação (senha OU biometria destravando o token) — o conteúdo
 // real da área logada (agenda, consultas etc.) fica para outra etapa.
-export default function AreaLogadaScreen({ viaBiometria, onSair, onAbrirSinaisVitais }) {
+export default function AreaLogadaScreen({ viaBiometria, onSair, onAbrirSinaisVitais, onAbrirConfirmarConsulta }) {
   return (
     <View style={styles.container}>
       <Text style={styles.icone}>{viaBiometria ? "🔓" : "✅"}</Text>
@@ -16,6 +16,10 @@ export default function AreaLogadaScreen({ viaBiometria, onSair, onAbrirSinaisVi
 
       <TouchableOpacity style={styles.botaoSecundario} onPress={onAbrirSinaisVitais}>
         <Text style={styles.textoBotaoSecundario}>🩺 Monitorar sinais vitais</Text>
+      </TouchableOpacity>
+
+      <TouchableOpacity style={styles.botaoSecundario} onPress={onAbrirConfirmarConsulta}>
+        <Text style={styles.textoBotaoSecundario}>📩 Confirmar consulta por SMS</Text>
       </TouchableOpacity>
 
       <TouchableOpacity style={styles.botaoSair} onPress={onSair}>
