@@ -1,4 +1,13 @@
-import { montarMensagemConfirmacao } from "./sms";
+import { montarMensagemConfirmacao, confirmarConsultaPorSms } from "./sms";
+
+test("confirmarConsultaPorSms devolve indisponivel quando o aparelho nao suporta SMS", async () => {
+  jest.mock("expo-sms", () => ({
+    isAvailableAsync: jest.fn().mockResolvedValue(false),
+  }));
+
+  const resultado = await confirmarConsultaPorSms("+5511999990000", "mensagem");
+  expect(resultado).toEqual({ enviado: false, motivo: "indisponivel" });
+});
 
 test("monta mensagem com paciente, data, hora e medico", () => {
   const msg = montarMensagemConfirmacao({

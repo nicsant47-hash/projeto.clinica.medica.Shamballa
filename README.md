@@ -129,4 +129,12 @@ não há suíte automatizada de componente.
 
 ## Equipe
 
-Preencher com a Matriz de Contribuições do squad.
+Matriz de Contribuições completa em
+[docs/matriz-contribuicoes.md](docs/matriz-contribuicoes.md), gerada a
+partir do histórico real do Git.
+
+## Bugs encontrados
+
+Ver [docs/relatorio-bugs.md](docs/relatorio-bugs.md): bugs reais
+encontrados na revisão do código, com passos de reprodução — três já
+corrigidos, um documentado como limitação conhecida.

@@ -1,4 +1,15 @@
-import { calcularDataDisparo } from "./notificacoes";
+import { calcularDataDisparo, agendarLembreteConsulta } from "./notificacoes";
+
+test("agendarLembreteConsulta devolve null quando a permissao de notificacao e negada", async () => {
+  jest.mock("expo-notifications", () => ({
+    getPermissionsAsync: jest.fn().mockResolvedValue({ granted: false }),
+    requestPermissionsAsync: jest.fn().mockResolvedValue({ granted: false }),
+  }));
+
+  const futuro = new Date(Date.now() + 60 * 60000).toISOString();
+  const id = await agendarLembreteConsulta(futuro, 30, "Lembrete", "corpo");
+  expect(id).toBeNull();
+});
 
 test("calcula a data de disparo subtraindo minutosAntes da data da consulta", () => {
   const futuro = new Date(Date.now() + 60 * 60000).toISOString();
