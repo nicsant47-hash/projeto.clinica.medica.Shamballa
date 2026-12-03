@@ -10,6 +10,9 @@ import AreaLogadaScreen from "./src/screens/AreaLogadaScreen";
 import AgendaMedicoScreen from "./src/screens/AgendaMedicoScreen";
 import AreaPacienteScreen from "./src/screens/AreaPacienteScreen";
 import SincronizacaoScreen from "./src/screens/Sincronizacao/SincronizacaoScreen";
+import SinaisVitais from "./src/screens/Consulta/SinaisVitais";
+import ConfirmarConsultaScreen from "./src/screens/Consulta/ConfirmarConsultaScreen";
+import MapaClinicaScreen from "./src/screens/MapaClinicaScreen";
 import { PAPEIS } from "./src/screens/LoginScreen";
 
 // Navegação simples por enquanto (sem lib de navegação ainda).
@@ -24,6 +27,9 @@ const TELAS = {
   AGENDA_MEDICO: "AGENDA_MEDICO",
   AREA_PACIENTE: "AREA_PACIENTE",
   SINCRONIZACAO: "SINCRONIZACAO",
+  SINAIS_VITAIS: "SINAIS_VITAIS",
+  CONFIRMAR_CONSULTA: "CONFIRMAR_CONSULTA",
+  MAPA_CLINICA: "MAPA_CLINICA",
 };
 
 // Decide qual tela pós-login mostrar, de acordo com o papel escolhido
@@ -37,6 +43,7 @@ function telaPosLogin(papel) {
 export default function App() {
   const [telaAtual, setTelaAtual] = useState(TELAS.LOGIN);
   const [medicoLogadoId, setMedicoLogadoId] = useState(null);
+  const [coordenadasClinica, setCoordenadasClinica] = useState(null);
 
   return (
     <SafeAreaView style={styles.container}>
@@ -69,12 +76,25 @@ export default function App() {
       {telaAtual === TELAS.SOBRE_CLINICA && (
         <SobreClinicaScreen
           onVoltarParaLogin={() => setTelaAtual(TELAS.LOGIN)}
+          onVerMapa={(coordenadas) => {
+            setCoordenadasClinica(coordenadas);
+            setTelaAtual(TELAS.MAPA_CLINICA);
+          }}
+        />
+      )}
+
+      {telaAtual === TELAS.MAPA_CLINICA && (
+        <MapaClinicaScreen
+          coordenadas={coordenadasClinica}
+          onVoltar={() => setTelaAtual(TELAS.SOBRE_CLINICA)}
         />
       )}
 
       {telaAtual === TELAS.AREA_LOGADA && (
         <AreaLogadaScreen
           onIrParaSincronizacao={() => setTelaAtual(TELAS.SINCRONIZACAO)}
+          onAbrirSinaisVitais={() => setTelaAtual(TELAS.SINAIS_VITAIS)}
+          onAbrirConfirmarConsulta={() => setTelaAtual(TELAS.CONFIRMAR_CONSULTA)}
           // Sair só fecha a sessão atual — o token continua salvo, então
           // a biometria segue disponível no próximo login (ver
           // biometriaDisponivel() em services/auth.js).
@@ -95,6 +115,14 @@ export default function App() {
 
       {telaAtual === TELAS.SINCRONIZACAO && (
         <SincronizacaoScreen onVoltar={() => setTelaAtual(TELAS.AREA_LOGADA)} />
+      )}
+
+      {telaAtual === TELAS.SINAIS_VITAIS && (
+        <SinaisVitais onVoltar={() => setTelaAtual(TELAS.AREA_LOGADA)} />
+      )}
+
+      {telaAtual === TELAS.CONFIRMAR_CONSULTA && (
+        <ConfirmarConsultaScreen onVoltar={() => setTelaAtual(TELAS.AREA_LOGADA)} />
       )}
     </SafeAreaView>
   );

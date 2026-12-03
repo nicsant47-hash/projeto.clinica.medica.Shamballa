@@ -15,7 +15,9 @@ const ENDERECO_CLINICA = {
 
 // Conteúdo de localização/distância da clínica — usado tanto na tela
 // "Sobre a clínica" (pré-login) quanto na área do paciente (pós-login).
-export default function LocalizacaoClinica() {
+// onVerMapa é opcional: quando passado, mostra um botão pra abrir o mapa
+// (MapaClinicaScreen) assim que as coordenadas estiverem disponíveis.
+export default function LocalizacaoClinica({ onVerMapa }) {
   const [coordenadas, setCoordenadas] = useState(null);
   const [carregando, setCarregando] = useState(true);
   const [aviso, setAviso] = useState("");
@@ -83,6 +85,12 @@ export default function LocalizacaoClinica() {
         </Text>
       )}
       {!carregando && !coordenadas && aviso ? <Text style={styles.aviso}>{aviso}</Text> : null}
+
+      {coordenadas && onVerMapa && (
+        <TouchableOpacity style={styles.botaoDistancia} onPress={() => onVerMapa(coordenadas)}>
+          <Text style={styles.textoBotaoDistancia}>🗺️ Ver no mapa</Text>
+        </TouchableOpacity>
+      )}
 
       <Text style={styles.label}>Distância até você</Text>
       {distancia ? (

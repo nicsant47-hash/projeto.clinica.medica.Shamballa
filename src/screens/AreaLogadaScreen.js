@@ -25,7 +25,12 @@ function formatarHorario(isoString) {
 // sincronização) com destaque para conflitos de horário, permite
 // cadastrar uma nova consulta, aceitar solicitações de pacientes, e dá
 // acesso à sincronização já implementada em SincronizacaoScreen.
-export default function AreaLogadaScreen({ onIrParaSincronizacao, onSair }) {
+export default function AreaLogadaScreen({
+  onIrParaSincronizacao,
+  onAbrirSinaisVitais,
+  onAbrirConfirmarConsulta,
+  onSair,
+}) {
   const [consultas, setConsultas] = useState(() => obterConsultas());
   const [solicitacoes, setSolicitacoes] = useState(() => obterSolicitacoesPendentes());
   const [mostrarForm, setMostrarForm] = useState(false);
@@ -169,6 +174,14 @@ export default function AreaLogadaScreen({ onIrParaSincronizacao, onSair }) {
         }}
       />
 
+      <TouchableOpacity style={styles.botaoSecundario} onPress={onAbrirSinaisVitais}>
+        <Text style={styles.textoBotaoSecundario}>🩺 Monitorar sinais vitais</Text>
+      </TouchableOpacity>
+
+      <TouchableOpacity style={styles.botaoSecundario} onPress={onAbrirConfirmarConsulta}>
+        <Text style={styles.textoBotaoSecundario}>📩 Confirmar consulta por SMS</Text>
+      </TouchableOpacity>
+
       <TouchableOpacity style={styles.botaoSair} onPress={onSair}>
         <Text style={styles.textoBotaoSair}>Sair</Text>
       </TouchableOpacity>
@@ -219,6 +232,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     paddingVertical: 12,
     alignItems: "center",
+    marginBottom: 8,
   },
   textoBotaoSecundario: { color: "#1565C0", fontWeight: "600", fontSize: 14 },
   form: {

@@ -10,6 +10,7 @@ import {
 } from "react-native";
 
 import { consultarCep } from "../services/viacep";
+import { criarPaciente } from "../../services/api";
 import FotoPerfil from "../components/FotoPerfil";
 import { mascaraCpf, mascaraData, mascaraTelefone, mascaraCep } from "../utils/mascaras";
 
@@ -108,9 +109,28 @@ export default function CadastroPacienteScreen({ onVoltarParaLogin }) {
     return Object.keys(novosErros).length === 0;
   }
 
-  function handleCadastrar() {
-    if (validar()) {
+  async function handleCadastrar() {
+    if (!validar()) return;
+
+    try {
+      await criarPaciente({
+        nome,
+        cpf,
+        nascimento,
+        telefone,
+        email,
+        senha,
+        cep,
+        logradouro,
+        bairro,
+        cidade,
+        uf,
+        foto,
+      });
       alert("Cadastro realizado com sucesso!");
+      onVoltarParaLogin();
+    } catch (erro) {
+      alert(erro.message);
     }
   }
 

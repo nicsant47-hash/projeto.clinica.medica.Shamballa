@@ -2,7 +2,7 @@ import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
 
 import LocalizacaoClinica from "../components/LocalizacaoClinica";
 
-export default function SobreClinicaScreen({ onVoltarParaLogin }) {
+export default function SobreClinicaScreen({ onVoltarParaLogin, onVerMapa }) {
   return (
     <View style={styles.container}>
       <TouchableOpacity onPress={onVoltarParaLogin} style={styles.voltar}>
@@ -11,7 +11,7 @@ export default function SobreClinicaScreen({ onVoltarParaLogin }) {
 
       <Text style={styles.titulo}>Sobre a clínica</Text>
 
-      <LocalizacaoClinica />
+      <LocalizacaoClinica onVerMapa={onVerMapa} />
     </View>
   );
 }

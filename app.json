@@ -50,6 +50,10 @@
           ],
           "bluetoothAlwaysPermission": "Permitir que $(PRODUCT_NAME) use o Bluetooth"
         }
+      ],
+      [
+        "expo-notifications",
+        {}
       ]
     ]
   }
