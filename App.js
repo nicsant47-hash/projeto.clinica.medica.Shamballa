@@ -7,8 +7,10 @@ import CadastroPacienteScreen from "./src/screens/CadastroPacienteScreen";
 import CadastroMedicoScreen from "./src/screens/CadastroMedicoScreen";
 import SobreClinicaScreen from "./src/screens/SobreClinicaScreen";
 import AreaLogadaScreen from "./src/screens/AreaLogadaScreen";
+import AgendaMedicoScreen from "./src/screens/AgendaMedicoScreen";
+import AreaPacienteScreen from "./src/screens/AreaPacienteScreen";
 import SincronizacaoScreen from "./src/screens/Sincronizacao/SincronizacaoScreen";
-import { removerToken } from "./src/services/auth";
+import { PAPEIS } from "./src/screens/LoginScreen";
 
 // Navegação simples por enquanto (sem lib de navegação ainda).
 // Quando o squad decidir a lib (React Navigation / expo-router),
@@ -19,12 +21,22 @@ const TELAS = {
   CADASTRO_MEDICO: "CADASTRO_MEDICO",
   SOBRE_CLINICA: "SOBRE_CLINICA",
   AREA_LOGADA: "AREA_LOGADA",
+  AGENDA_MEDICO: "AGENDA_MEDICO",
+  AREA_PACIENTE: "AREA_PACIENTE",
   SINCRONIZACAO: "SINCRONIZACAO",
 };
 
+// Decide qual tela pós-login mostrar, de acordo com o papel escolhido
+// no Login (recepção/médico/paciente) — ver PAPEIS em LoginScreen.js.
+function telaPosLogin(papel) {
+  if (papel === PAPEIS.MEDICO) return TELAS.AGENDA_MEDICO;
+  if (papel === PAPEIS.PACIENTE) return TELAS.AREA_PACIENTE;
+  return TELAS.AREA_LOGADA;
+}
+
 export default function App() {
   const [telaAtual, setTelaAtual] = useState(TELAS.LOGIN);
-  const [loginViaBiometria, setLoginViaBiometria] = useState(false);
+  const [medicoLogadoId, setMedicoLogadoId] = useState(null);
 
   return (
     <SafeAreaView style={styles.container}>
@@ -35,9 +47,9 @@ export default function App() {
           onIrParaCadastroPaciente={() => setTelaAtual(TELAS.CADASTRO_PACIENTE)}
           onIrParaCadastroMedico={() => setTelaAtual(TELAS.CADASTRO_MEDICO)}
           onIrParaSobreClinica={() => setTelaAtual(TELAS.SOBRE_CLINICA)}
-          onLoginSucesso={({ viaBiometria }) => {
-            setLoginViaBiometria(viaBiometria);
-            setTelaAtual(TELAS.AREA_LOGADA);
+          onLoginSucesso={({ papel, medicoId }) => {
+            setMedicoLogadoId(medicoId ?? null);
+            setTelaAtual(telaPosLogin(papel));
           }}
         />
       )}
@@ -62,16 +74,23 @@ export default function App() {
 
       {telaAtual === TELAS.AREA_LOGADA && (
         <AreaLogadaScreen
-          viaBiometria={loginViaBiometria}
           onIrParaSincronizacao={() => setTelaAtual(TELAS.SINCRONIZACAO)}
-          onSair={async () => {
-            // Sair da conta remove o token salvo — a próxima entrada
-            // exige e-mail/senha de novo (sem token, o botão de
-            // biometria não aparece; ver biometriaDisponivel()).
-            await removerToken();
-            setTelaAtual(TELAS.LOGIN);
-          }}
+          // Sair só fecha a sessão atual — o token continua salvo, então
+          // a biometria segue disponível no próximo login (ver
+          // biometriaDisponivel() em services/auth.js).
+          onSair={() => setTelaAtual(TELAS.LOGIN)}
         />
+      )}
+
+      {telaAtual === TELAS.AGENDA_MEDICO && (
+        <AgendaMedicoScreen
+          medicoId={medicoLogadoId}
+          onSair={() => setTelaAtual(TELAS.LOGIN)}
+        />
+      )}
+
+      {telaAtual === TELAS.AREA_PACIENTE && (
+        <AreaPacienteScreen onSair={() => setTelaAtual(TELAS.LOGIN)} />
       )}
 
       {telaAtual === TELAS.SINCRONIZACAO && (

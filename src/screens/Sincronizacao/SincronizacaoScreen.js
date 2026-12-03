@@ -11,7 +11,7 @@ import {
   sincronizarAgenda,
   ErroProcessamentoCancelado,
 } from '../../services/processamento';
-import { gerarConsultasSimuladas } from '../../services/agenda';
+import { obterConsultas } from '../../services/agendaStore';
 
 const ESTADO = {
   OCIOSO:        'OCIOSO',
@@ -41,7 +41,7 @@ export default function SincronizacaoScreen({ onVoltar }) {
 
     try {
       const res = await sincronizarAgenda(
-        () => gerarConsultasSimuladas(200),
+        () => obterConsultas(),
         async (_consulta) => {
           // Simula trabalho leve por item (ex: validação / escrita local)
           await new Promise((r) => setTimeout(r, 2));

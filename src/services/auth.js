@@ -2,6 +2,7 @@ import * as SecureStore from "expo-secure-store";
 import * as LocalAuthentication from "expo-local-authentication";
 
 const CHAVE_TOKEN = "clinica_token_sessao";
+const CHAVE_PAPEL = "clinica_papel_sessao";
 
 // Salva o token de sessão (o mesmo conceito de token de autenticação da
 // Aula 4) no armazenamento seguro do dispositivo. É esse token salvo que
@@ -16,6 +17,20 @@ export async function obterToken() {
 
 export async function removerToken() {
   await SecureStore.deleteItemAsync(CHAVE_TOKEN);
+  await SecureStore.deleteItemAsync(CHAVE_PAPEL);
+}
+
+// Guarda junto do token qual papel (recepção/médico/paciente, e qual
+// médico, se for o caso) foi escolhido no login por senha — é o que
+// permite o login por biometria restaurar a mesma visão, sem perguntar
+// de novo.
+export async function salvarPapel(papel) {
+  await SecureStore.setItemAsync(CHAVE_PAPEL, JSON.stringify(papel));
+}
+
+export async function obterPapel() {
+  const bruto = await SecureStore.getItemAsync(CHAVE_PAPEL);
+  return bruto ? JSON.parse(bruto) : null;
 }
 
 // Diz se dá pra oferecer o botão "Entrar com biometria":
@@ -41,9 +56,10 @@ export async function biometriaDisponivel() {
 }
 
 // Pede a biometria do sistema operacional e, se confirmada, devolve o
-// token salvo. Permissão negada, biometria não reconhecida, cancelamento
-// pelo usuário ou qualquer erro de hardware: tudo devolve null em vez de
-// lançar exceção — a tela de login volta pro fluxo de senha normal.
+// token e o papel salvos (ver salvarPapel). Permissão negada, biometria
+// não reconhecida, cancelamento pelo usuário ou qualquer erro de
+// hardware: tudo devolve null em vez de lançar exceção — a tela de
+// login volta pro fluxo de senha normal.
 export async function autenticarComBiometria() {
   try {
     const resultado = await LocalAuthentication.authenticateAsync({
@@ -57,7 +73,10 @@ export async function autenticarComBiometria() {
       return null;
     }
 
-    return await obterToken();
+    const token = await obterToken();
+    if (!token) return null;
+
+    return { token, papel: await obterPapel() };
   } catch (erro) {
     console.warn("Biometria indisponível agora:", erro.message);
     return null;

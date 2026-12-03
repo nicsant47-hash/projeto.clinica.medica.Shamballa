@@ -10,11 +10,25 @@ import {
 
 import {
   salvarToken,
+  salvarPapel,
   biometriaDisponivel,
   autenticarComBiometria,
 } from "../services/auth";
+import { NOMES_MEDICOS } from "../services/agenda";
 
 const REGEX_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+export const PAPEIS = {
+  RECEPCAO: "RECEPCAO",
+  MEDICO: "MEDICO",
+  PACIENTE: "PACIENTE",
+};
+
+const OPCOES_PAPEL = [
+  { papel: PAPEIS.RECEPCAO, rotulo: "Recepção" },
+  { papel: PAPEIS.MEDICO, rotulo: "Médico" },
+  { papel: PAPEIS.PACIENTE, rotulo: "Paciente" },
+];
 
 export default function LoginScreen({
   onIrParaCadastroPaciente,
@@ -27,6 +41,8 @@ export default function LoginScreen({
   const [erro, setErro] = useState("");
   const [mostrarBotaoBiometria, setMostrarBotaoBiometria] = useState(false);
   const [carregandoBiometria, setCarregandoBiometria] = useState(false);
+  const [papel, setPapel] = useState(PAPEIS.RECEPCAO);
+  const [medicoId, setMedicoId] = useState(Object.keys(NOMES_MEDICOS)[0]);
 
   // Ao abrir a tela, checa se dá pra oferecer "Entrar com biometria"
   // (hardware + biometria cadastrada no aparelho + token salvo de um
@@ -68,22 +84,26 @@ export default function LoginScreen({
     const tokenSimulado = `token-${email}-${Date.now()}`;
     await salvarToken(tokenSimulado);
 
-    onLoginSucesso({ viaBiometria: false });
+    const papelEscolhido = { papel, medicoId: papel === PAPEIS.MEDICO ? medicoId : null };
+    await salvarPapel(papelEscolhido);
+
+    onLoginSucesso({ viaBiometria: false, ...papelEscolhido });
   }
 
   async function handleEntrarComBiometria() {
     setCarregandoBiometria(true);
     try {
-      const token = await autenticarComBiometria();
+      const resultado = await autenticarComBiometria();
 
-      if (!token) {
+      if (!resultado) {
         // Cancelado, não reconhecido, ou biometria indisponível agora:
         // não é erro fatal, só volta para o login por senha.
         setErro("Não foi possível confirmar a biometria. Entre com e-mail e senha.");
         return;
       }
 
-      onLoginSucesso({ viaBiometria: true });
+      const papelSalvo = resultado.papel ?? { papel: PAPEIS.RECEPCAO, medicoId: null };
+      onLoginSucesso({ viaBiometria: true, ...papelSalvo });
     } finally {
       setCarregandoBiometria(false);
     }
@@ -98,6 +118,42 @@ export default function LoginScreen({
       </View>
 
       <View style={styles.form}>
+        <Text style={styles.label}>Entrar como</Text>
+        <View style={styles.chips}>
+          {OPCOES_PAPEL.map((opcao) => (
+            <TouchableOpacity
+              key={opcao.papel}
+              style={[styles.chip, papel === opcao.papel && styles.chipSelecionado]}
+              onPress={() => setPapel(opcao.papel)}
+            >
+              <Text
+                style={[styles.chipTexto, papel === opcao.papel && styles.chipTextoSelecionado]}
+              >
+                {opcao.rotulo}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+
+        {papel === PAPEIS.MEDICO && (
+          <>
+            <Text style={styles.label}>Qual médico você é</Text>
+            <View style={styles.chips}>
+              {Object.entries(NOMES_MEDICOS).map(([id, nome]) => (
+                <TouchableOpacity
+                  key={id}
+                  style={[styles.chip, medicoId === id && styles.chipSelecionado]}
+                  onPress={() => setMedicoId(id)}
+                >
+                  <Text style={[styles.chipTexto, medicoId === id && styles.chipTextoSelecionado]}>
+                    {nome}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </>
+        )}
+
         <Text style={styles.label}>E-mail cadastrado</Text>
         <TextInput
           style={styles.input}
@@ -169,6 +225,17 @@ const styles = StyleSheet.create({
   subtitulo: { fontSize: 14, color: "#607D8B", marginTop: 4 },
   form: { gap: 12 },
   label: { fontSize: 13, color: "#455A64", marginBottom: 4 },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 4 },
+  chip: {
+    borderWidth: 1,
+    borderColor: "#CFD8DC",
+    borderRadius: 20,
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+  },
+  chipSelecionado: { backgroundColor: "#1565C0", borderColor: "#1565C0" },
+  chipTexto: { fontSize: 13, color: "#455A64", fontWeight: "600" },
+  chipTextoSelecionado: { color: "#fff" },
   input: {
     borderWidth: 1,
     borderColor: "#CFD8DC",

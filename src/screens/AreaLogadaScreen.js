@@ -1,10 +1,14 @@
-import { useMemo } from "react";
-import { View, Text, TouchableOpacity, StyleSheet, FlatList } from "react-native";
+import { useMemo, useState } from "react";
+import { View, Text, TouchableOpacity, StyleSheet, FlatList, TextInput } from "react-native";
 
-import { gerarConsultasSimuladas, nomeMedico } from "../services/agenda";
+import { nomeMedico, NOMES_MEDICOS } from "../services/agenda";
+import {
+  obterConsultas,
+  adicionarConsulta,
+  obterSolicitacoesPendentes,
+  aceitarSolicitacao,
+} from "../services/agendaStore";
 import { detectarConflitos } from "../services/processamento";
-
-const QUANTIDADE_AGENDA = 200;
 
 function formatarHorario(isoString) {
   const data = new Date(isoString);
@@ -16,14 +20,18 @@ function formatarHorario(isoString) {
   });
 }
 
-// Tela pós-login: mostra a agenda de consultas (hoje simulada — ver
-// src/services/agenda.js) com destaque para conflitos de horário, e dá
-// acesso à sincronização de agenda já implementada em SincronizacaoScreen.
-export default function AreaLogadaScreen({ viaBiometria, onIrParaSincronizacao, onSair }) {
-  const consultas = useMemo(() => {
-    const geradas = gerarConsultasSimuladas(QUANTIDADE_AGENDA);
-    return [...geradas].sort((a, b) => new Date(a.inicio) - new Date(b.inicio));
-  }, []);
+// Tela da recepção: gerencia a agenda de consultas (fonte única em
+// src/services/agendaStore.js, compartilhada com médico/paciente/
+// sincronização) com destaque para conflitos de horário, permite
+// cadastrar uma nova consulta, aceitar solicitações de pacientes, e dá
+// acesso à sincronização já implementada em SincronizacaoScreen.
+export default function AreaLogadaScreen({ onIrParaSincronizacao, onSair }) {
+  const [consultas, setConsultas] = useState(() => obterConsultas());
+  const [solicitacoes, setSolicitacoes] = useState(() => obterSolicitacoesPendentes());
+  const [mostrarForm, setMostrarForm] = useState(false);
+  const [medicoNovaConsulta, setMedicoNovaConsulta] = useState(Object.keys(NOMES_MEDICOS)[0]);
+  const [horarioNovaConsulta, setHorarioNovaConsulta] = useState("");
+  const [erroForm, setErroForm] = useState("");
 
   const idsEmConflito = useMemo(() => {
     const conflitos = detectarConflitos(consultas);
@@ -35,18 +43,113 @@ export default function AreaLogadaScreen({ viaBiometria, onIrParaSincronizacao, 
     return ids;
   }, [consultas]);
 
+  function handleAdicionarConsulta() {
+    const consulta = adicionarConsulta({
+      medicoId: medicoNovaConsulta,
+      horario: horarioNovaConsulta,
+    });
+
+    if (!consulta) {
+      setErroForm("Use o formato DD/MM HH:MM, ex: 25/12 14:30");
+      return;
+    }
+
+    setConsultas(obterConsultas());
+    setHorarioNovaConsulta("");
+    setErroForm("");
+    setMostrarForm(false);
+  }
+
+  function handleAceitarSolicitacao(id) {
+    aceitarSolicitacao(id);
+    setConsultas(obterConsultas());
+    setSolicitacoes(obterSolicitacoesPendentes());
+  }
+
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <Text style={styles.saudacao}>
-          {viaBiometria ? "🔓" : "✅"} Minha agenda
-        </Text>
+        <Text style={styles.saudacao}>📋 Agenda da clínica</Text>
         <Text style={styles.subtitulo}>{consultas.length} consultas</Text>
       </View>
 
-      <TouchableOpacity style={styles.botaoSincronizar} onPress={onIrParaSincronizacao}>
-        <Text style={styles.textoBotaoSincronizar}>🔄 Sincronizar agenda</Text>
-      </TouchableOpacity>
+      {solicitacoes.length > 0 && (
+        <View style={styles.blocoSolicitacoes}>
+          <Text style={styles.tituloSolicitacoes}>
+            🔔 {solicitacoes.length} solicitação(ões) de paciente
+          </Text>
+          {solicitacoes.map((solicitacao) => (
+            <View key={solicitacao.id} style={styles.itemSolicitacao}>
+              <View>
+                <Text style={styles.itemSolicitacaoTexto}>
+                  {nomeMedico(solicitacao.medicoId)} — {solicitacao.horario}
+                </Text>
+              </View>
+              <TouchableOpacity
+                style={styles.botaoAceitar}
+                onPress={() => handleAceitarSolicitacao(solicitacao.id)}
+              >
+                <Text style={styles.textoBotaoAceitar}>Aceitar</Text>
+              </TouchableOpacity>
+            </View>
+          ))}
+        </View>
+      )}
+
+      <View style={styles.linhaBotoes}>
+        <TouchableOpacity
+          style={[styles.botaoSecundario, styles.botaoMeio]}
+          onPress={() => setMostrarForm((atual) => !atual)}
+        >
+          <Text style={styles.textoBotaoSecundario}>
+            {mostrarForm ? "Cancelar" : "+ Nova consulta"}
+          </Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={[styles.botaoSincronizar, styles.botaoMeio]}
+          onPress={onIrParaSincronizacao}
+        >
+          <Text style={styles.textoBotaoSincronizar}>🔄 Sincronizar</Text>
+        </TouchableOpacity>
+      </View>
+
+      {mostrarForm && (
+        <View style={styles.form}>
+          <Text style={styles.label}>Médico</Text>
+          <View style={styles.chips}>
+            {Object.entries(NOMES_MEDICOS).map(([id, nome]) => (
+              <TouchableOpacity
+                key={id}
+                style={[styles.chip, medicoNovaConsulta === id && styles.chipSelecionado]}
+                onPress={() => setMedicoNovaConsulta(id)}
+              >
+                <Text
+                  style={[
+                    styles.chipTexto,
+                    medicoNovaConsulta === id && styles.chipTextoSelecionado,
+                  ]}
+                >
+                  {nome}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+
+          <Text style={styles.label}>Data e horário</Text>
+          <TextInput
+            style={styles.input}
+            value={horarioNovaConsulta}
+            onChangeText={setHorarioNovaConsulta}
+            placeholder="DD/MM HH:MM"
+            placeholderTextColor="#90A4AE"
+          />
+          {erroForm ? <Text style={styles.erro}>{erroForm}</Text> : null}
+
+          <TouchableOpacity style={styles.botaoPrimario} onPress={handleAdicionarConsulta}>
+            <Text style={styles.textoBotaoPrimario}>Cadastrar consulta</Text>
+          </TouchableOpacity>
+        </View>
+      )}
 
       <FlatList
         style={styles.lista}
@@ -78,14 +181,84 @@ const styles = StyleSheet.create({
   header: { marginTop: 8, marginBottom: 12 },
   saudacao: { fontSize: 20, fontWeight: "700", color: "#0D47A1" },
   subtitulo: { fontSize: 13, color: "#607D8B", marginTop: 2 },
+  blocoSolicitacoes: {
+    borderWidth: 1,
+    borderColor: "#BBDEFB",
+    backgroundColor: "#E3F2FD",
+    borderRadius: 10,
+    padding: 12,
+    marginBottom: 12,
+  },
+  tituloSolicitacoes: { fontSize: 13.5, fontWeight: "700", color: "#0D47A1", marginBottom: 8 },
+  itemSolicitacao: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingVertical: 6,
+  },
+  itemSolicitacaoTexto: { fontSize: 13, color: "#263238" },
+  botaoAceitar: {
+    backgroundColor: "#1565C0",
+    borderRadius: 8,
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+  },
+  textoBotaoAceitar: { color: "#fff", fontWeight: "600", fontSize: 12.5 },
+  linhaBotoes: { flexDirection: "row", gap: 8, marginBottom: 12 },
+  botaoMeio: { flex: 1 },
   botaoSincronizar: {
     backgroundColor: "#1565C0",
     borderRadius: 10,
     paddingVertical: 12,
     alignItems: "center",
-    marginBottom: 12,
   },
-  textoBotaoSincronizar: { color: "#fff", fontWeight: "600", fontSize: 15 },
+  textoBotaoSincronizar: { color: "#fff", fontWeight: "600", fontSize: 14 },
+  botaoSecundario: {
+    borderWidth: 1.5,
+    borderColor: "#1565C0",
+    borderRadius: 10,
+    paddingVertical: 12,
+    alignItems: "center",
+  },
+  textoBotaoSecundario: { color: "#1565C0", fontWeight: "600", fontSize: 14 },
+  form: {
+    borderWidth: 1,
+    borderColor: "#ECEFF1",
+    borderRadius: 10,
+    padding: 14,
+    marginBottom: 12,
+    backgroundColor: "#FAFAFA",
+  },
+  label: { fontSize: 13, color: "#455A64", marginBottom: 6 },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 12 },
+  chip: {
+    borderWidth: 1,
+    borderColor: "#CFD8DC",
+    borderRadius: 20,
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+  },
+  chipSelecionado: { backgroundColor: "#1565C0", borderColor: "#1565C0" },
+  chipTexto: { fontSize: 12.5, color: "#455A64", fontWeight: "600" },
+  chipTextoSelecionado: { color: "#fff" },
+  input: {
+    borderWidth: 1,
+    borderColor: "#CFD8DC",
+    borderRadius: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    fontSize: 14,
+    color: "#263238",
+    marginBottom: 8,
+  },
+  erro: { color: "#D32F2F", fontSize: 12, marginBottom: 8 },
+  botaoPrimario: {
+    backgroundColor: "#1565C0",
+    borderRadius: 10,
+    paddingVertical: 12,
+    alignItems: "center",
+  },
+  textoBotaoPrimario: { color: "#fff", fontWeight: "600", fontSize: 14 },
   lista: { flex: 1 },
   itemAgenda: {
     borderWidth: 1,
