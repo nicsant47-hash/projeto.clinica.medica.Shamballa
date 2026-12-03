@@ -11,17 +11,7 @@ import {
   sincronizarAgenda,
   ErroProcessamentoCancelado,
 } from '../../services/processamento';
-
-// Consultas simuladas — substitua por chamada real à API na Aula 11
-function gerarConsultasSimuladas(quantidade = 200) {
-  const agora = Date.now();
-  return Array.from({ length: quantidade }, (_, i) => ({
-    id: `c-${i}`,
-    medicoId: `med-${(i % 5) + 1}`,
-    inicio: new Date(agora + i * 30 * 60_000).toISOString(),
-    fim:    new Date(agora + i * 30 * 60_000 + 25 * 60_000).toISOString(),
-  }));
-}
+import { gerarConsultasSimuladas } from '../../services/agenda';
 
 const ESTADO = {
   OCIOSO:        'OCIOSO',

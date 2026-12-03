@@ -7,6 +7,7 @@ import CadastroPacienteScreen from "./src/screens/CadastroPacienteScreen";
 import CadastroMedicoScreen from "./src/screens/CadastroMedicoScreen";
 import SobreClinicaScreen from "./src/screens/SobreClinicaScreen";
 import AreaLogadaScreen from "./src/screens/AreaLogadaScreen";
+import SincronizacaoScreen from "./src/screens/Sincronizacao/SincronizacaoScreen";
 import { removerToken } from "./src/services/auth";
 
 // Navegação simples por enquanto (sem lib de navegação ainda).
@@ -18,6 +19,7 @@ const TELAS = {
   CADASTRO_MEDICO: "CADASTRO_MEDICO",
   SOBRE_CLINICA: "SOBRE_CLINICA",
   AREA_LOGADA: "AREA_LOGADA",
+  SINCRONIZACAO: "SINCRONIZACAO",
 };
 
 export default function App() {
@@ -61,6 +63,7 @@ export default function App() {
       {telaAtual === TELAS.AREA_LOGADA && (
         <AreaLogadaScreen
           viaBiometria={loginViaBiometria}
+          onIrParaSincronizacao={() => setTelaAtual(TELAS.SINCRONIZACAO)}
           onSair={async () => {
             // Sair da conta remove o token salvo — a próxima entrada
             // exige e-mail/senha de novo (sem token, o botão de
@@ -69,6 +72,10 @@ export default function App() {
             setTelaAtual(TELAS.LOGIN);
           }}
         />
+      )}
+
+      {telaAtual === TELAS.SINCRONIZACAO && (
+        <SincronizacaoScreen onVoltar={() => setTelaAtual(TELAS.AREA_LOGADA)} />
       )}
     </SafeAreaView>
   );
