@@ -8,7 +8,6 @@ import {
   ScrollView,
 } from "react-native";
 
-import { criarMedico } from '../../services/api';
 import FotoPerfil from "../components/FotoPerfil";
 import { mascaraCrm, mascaraTelefone } from "../utils/mascaras";
 
@@ -59,34 +58,26 @@ export default function CadastroMedicoScreen({ onVoltarParaLogin }) {
     return Object.keys(novosErros).length === 0;
   }
 
-  async function handleCadastrar() {
+  function handleCadastrar() {
     if (!validar()) return;
 
-    try {
-      const dados = {
-        nome,
-        crm,
-        especialidade,
-        telefone,
-        email,
-        senha,
-        // Guardamos só a URI local por enquanto. Upload real de arquivo
-        // (multipart/FormData) fica para quando a API tiver um endpoint
-        // de upload — não dá pra mandar isso como campo de JSON comum.
-        foto,
-      };
+    // Cadastro real depende de um endpoint de API (fora do escopo desta
+    // etapa — services/api.js aponta pra um backend que não está no ar).
+    // Por enquanto, simulamos a resposta da API, igual ao login.
+    const medico = {
+      id: `medico-${Date.now()}`,
+      nome,
+      crm,
+      especialidade,
+      telefone,
+      email,
+      foto,
+    };
 
-      const medico = await criarMedico(dados);
+    console.log("Médico cadastrado:", medico);
 
-      console.log("Médico cadastrado:", medico);
-
-      alert("Cadastro realizado com sucesso!");
-      onVoltarParaLogin();
-
-    } catch (error) {
-      console.error("Erro ao cadastrar médico:", error);
-      alert(error.message);
-    }
+    alert("Cadastro realizado com sucesso!");
+    onVoltarParaLogin();
   }
 
   return (
