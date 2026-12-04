@@ -15,13 +15,78 @@ npx json-server --watch db.json --port 3000
 npx expo start
 ```
 
+Servidores usados, com suas portas:
+
+| Servidor | Comando | Porta |
+|---|---|---|
+| `json-server` (API própria — médicos/pacientes) | `npx json-server --watch db.json --port 3000` | `3000` |
+| Metro/Expo (empacota e serve o app) | `npx expo start` | `8081` (e `19000`/`19002` em modos legados) |
+
 Escaneie o QR code com o Expo Go, ou pressione `a` / `i` / `w` no terminal.
 
 `localhost` não funciona em celular físico: o celular e o computador
 precisam estar na mesma rede Wi-Fi, e `EXPO_PUBLIC_API_BASE_URL` (em `.env`)
 precisa apontar para o IP da máquina na rede (ex.: `192.168.0.42`), nunca
-para `localhost`. Em emulador Android, `10.0.2.2` aponta para o `localhost`
-do computador.
+para `localhost` — porque `localhost`, dentro do celular, aponta para o
+próprio celular, não para o computador que roda o `json-server`. Em
+emulador Android, `10.0.2.2` aponta para o `localhost` do computador. Se a
+rede do laboratório bloquear a comunicação direta entre aparelhos (ex.:
+VPN ou isolamento de clientes no Wi-Fi), use `npx expo start --tunnel`
+para acessar por fora da rede local.
+
+## Credenciais de teste
+
+Hoje não existe backend de autenticação real — o login é simulado (ver
+"Limitações conhecidas"). Para entrar como qualquer um dos três perfis:
+
+| Perfil | Como entrar |
+|---|---|
+| Recepção | Tela de login → chip "Recepção" → qualquer e-mail válido (ex. `recepcao@teste.com`) + senha com 6+ caracteres |
+| Médico | Tela de login → chip "Médico" → escolher um dos 5 médicos simulados (`med-1` a `med-5`, ver `src/services/agenda.js`) → mesmo e-mail/senha de qualquer formato válido |
+| Paciente | Tela de login → chip "Paciente" → mesmo e-mail/senha de qualquer formato válido |
+
+Regra de validação: e-mail no formato `algo@algo.algo`, senha com 6
+caracteres ou mais. Qualquer combinação que passe nessas duas regras
+entra com sucesso — não há usuário/senha fixos para "decorar".
+
+## Estrutura de pastas
+
+```
+.
+├── App.js                  # navegação simples por estado (sem lib de rotas)
+├── app.config.js           # config do Expo/build (substitui app.json)
+├── eas.json                # perfis de build do EAS (preview/production)
+├── index.js                # ponto de entrada (registra o App)
+├── db.json                 # banco fake do json-server (API própria)
+├── services/                # cliente HTTP da API própria da clínica
+├── src/
+│   ├── components/          # componentes reaproveitados entre telas
+│   ├── screens/              # uma tela por arquivo (login, cadastros, áreas logadas...)
+│   │   ├── Consulta/          # sinais vitais, confirmação por SMS
+│   │   └── Sincronizacao/     # tela de sincronização de agenda
+│   └── services/              # regra de negócio pura: auth, agenda, BLE, SMS, notificações...
+├── docs/
+│   ├── decisoes/              # ADRs — por que cada integração externa foi escolhida
+│   ├── manual-de-uso.md       # manual para quem usa o app no dia a dia (sem jargão técnico)
+│   ├── matriz-contribuicoes.md
+│   └── relatorio-bugs.md
+└── app-base/                 # resíduo de merge antigo — não usado (ver "Limitações conhecidas")
+```
+
+## Decisões arquiteturais
+
+Cada escolha de serviço externo (o quê, por quê, alternativas descartadas
+e o que acontece se o serviço sair do ar) está registrada em
+[`docs/decisoes/`](docs/decisoes/):
+
+| ADR | Decisão |
+|---|---|
+| [00-mapeamento-dependencias-externas.md](docs/decisoes/00-mapeamento-dependencias-externas.md) | Visão geral de todas as dependências externas do app |
+| [ADR-01-mapas.md](docs/decisoes/ADR-01-mapas.md) | Mapa da clínica (Google Maps via embed web, sem API key — ver adendo no próprio ADR) |
+| [ADR-02-push-notificacoes.md](docs/decisoes/ADR-02-push-notificacoes.md) | Lembrete de consulta (notificação local, sem servidor de push) |
+| [ADR-03-sms.md](docs/decisoes/ADR-03-sms.md) | Confirmação de consulta por SMS |
+| [ADR-04-cep.md](docs/decisoes/ADR-04-cep.md) | Autofill de endereço por CEP (ViaCEP) |
+| [ADR-05-geocoding.md](docs/decisoes/ADR-05-geocoding.md) | Geocoding do endereço da clínica (Nominatim/OSM) |
 
 ## Arquitetura — camada de serviços
 
@@ -34,7 +99,7 @@ Nenhuma tela fala direto com rede, cofre ou periférico: tudo passa por
 | `src/services/httpExterno.js` | Cliente HTTP para serviços de **terceiros** — nunca leva o token da clínica |
 | `src/services/viacep.js` | Consulta de CEP (ViaCEP), via `httpExterno.js` |
 | `src/services/geocoding.js` | Geocoding do endereço da clínica (Nominatim/OSM), cacheado em memória |
-| `src/services/mapaHtml.js` | Gera o HTML do mapa (Leaflet + tiles OpenStreetMap) para o `WebView` |
+| `src/services/mapaHtml.js` | Gera o HTML do mapa (embed público do Google Maps) para o `WebView` |
 | `src/services/localizacao.js` | GPS e cálculo de distância até a clínica |
 | `src/services/auth.js` | Token de sessão no `expo-secure-store` e login biométrico |
 | `src/services/bluetooth.js` | Sinais vitais via BLE — simulado por padrão (`MODO_SIMULADO`), com decodificação do protocolo Heart Rate real |
@@ -116,9 +181,16 @@ não há suíte automatizada de componente.
   sempre oferece digitação manual como alternativa.
 - **Notificação** é só local (sem push remoto/servidor) — ver
   `docs/decisoes/ADR-02-push-notificacoes.md`.
-- **Mapa** usa WebView + OpenStreetMap em vez de Google Maps, por não
-  exigir conta com faturamento — ver o adendo em
-  `docs/decisoes/ADR-01-mapas.md`.
+- **Mapa** usa WebView + embed público do Google Maps
+  (`maps.google.com/maps?...&output=embed`) em vez do SDK nativo
+  `react-native-maps`, por não exigir chave de API nem conta com
+  faturamento habilitado — ver o adendo em `docs/decisoes/ADR-01-mapas.md`.
+  Funciona plenamente dentro do Expo Go e em build nativo, mas não tem os
+  recursos de um `MapView` nativo (zoom por gesto fica a cargo do próprio
+  Google Maps dentro da página, sem camada de marcador customizável).
+- **Ícone do app** (`assets/icon.png`) ainda não existe no repositório —
+  builds de produção (EAS) vão falhar até a squad adicionar um ícone real;
+  ver "Build e segredos" abaixo.
 - **SMS** depende do paciente tocar em "enviar" no composer nativo; não há
   confirmação automática de entrega.
 - **Login** ainda simula a resposta da API de autenticação (não existe
@@ -127,11 +199,64 @@ não há suíte automatizada de componente.
 - **`app-base/`** é resíduo de um merge inicial do repositório; não é usado
   pelo app (o `App.js` da raiz não a importa).
 
+## Build e segredos
+
+O projeto usa `app.config.js` (não `app.json`) — permite ler variáveis de
+ambiente na hora do build, em vez de valores fixos no arquivo. Perfis de
+build ficam em `eas.json` (`preview` gera APK para instalar direto no
+aparelho; `production` gera o pacote para loja).
+
+Nenhuma chave paga é usada hoje (mapa, SMS e notificação não exigem
+chave — ver ADRs). Se uma chave de build vier a ser necessária no futuro,
+ela deve ser criada como **EAS Secret** (`eas env:create`), nunca escrita
+em `app.config.js` ou comitada — `.gitignore` já bloqueia os formatos
+típicos de segredo de build (`*.jks`, `*.keystore`, `*.p8`,
+`google-services.json`, etc.).
+
+### Permissões declaradas e por quê
+
+| Permissão | Plataforma | Por quê | Usada em |
+|---|---|---|---|
+| `CAMERA` | Android/iOS | Foto de perfil no cadastro | `expo-image-picker`, `CadastroPacienteScreen.js` / `CadastroMedicoScreen.js` |
+| `USE_BIOMETRIC` / `USE_FINGERPRINT` | Android | Login por digital, sem repetir e-mail/senha | `expo-local-authentication`, `src/services/auth.js` |
+| `NSFaceIDUsageDescription` | iOS | Mesmo motivo acima, mas Face ID | `src/services/auth.js` |
+| `ACCESS_FINE_LOCATION` / `ACCESS_COARSE_LOCATION` | Android/iOS | Calcular distância até a clínica | `expo-location`, `src/services/localizacao.js` |
+| `BLUETOOTH`, `BLUETOOTH_ADMIN`, `BLUETOOTH_CONNECT`, `RECORD_AUDIO`* | Android | Ler sinais vitais de um sensor BLE | `react-native-ble-plx`, `src/services/bluetooth.js` |
+
+\* `RECORD_AUDIO` é exigido pelo Android para apps que fazem varredura
+Bluetooth (BLE scan usa o mesmo subsistema de rádio do microfone em
+versões antigas do Android) — é injetada automaticamente pelo plugin do
+`react-native-ble-plx`, não por uso real de áudio.
+
+Nenhuma permissão é declarada sem uso correspondente no código.
+
+### `versionCode` / `package`
+
+`android.package` é `com.clinicaapp.squad`; `android.versionCode` começa
+em `1` (incrementa a cada build enviado à loja — duas versões com o mesmo
+`versionCode` são rejeitadas pela Play Store, mesmo que o `version`
+visível para o usuário mude).
+
+### Resultado do build
+
+Nenhum build (`eas build`) foi disparado a partir deste ambiente: faltam
+uma conta EAS autenticada e o ícone do app (`assets/icon.png`, inexistente
+no repositório — ver "Limitações conhecidas"). Esses dois pontos ficam
+como pendência explícita para a squad rodar `eas build -p android
+--profile preview` localmente, com conta própria, antes da Aula 16, e
+registrar aqui o resultado (sucesso ou erro) e, se gerar APK, se foi
+testado em aparelho físico.
+
 ## Equipe
 
 Matriz de Contribuições completa em
 [docs/matriz-contribuicoes.md](docs/matriz-contribuicoes.md), gerada a
 partir do histórico real do Git.
+
+## Manual de uso
+
+Para quem vai usar o aplicativo no dia a dia (recepção, médico, paciente),
+sem jargão técnico: [docs/manual-de-uso.md](docs/manual-de-uso.md).
 
 ## Bugs encontrados
 

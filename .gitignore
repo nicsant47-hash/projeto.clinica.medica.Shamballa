@@ -8,3 +8,12 @@ npm-debug.*
 .env.local
 .env.*.local
 .worktrees/
+
+# Segredos de build — nunca versionar (ver README → "Build e segredos")
+*.jks
+*.keystore
+*.p8
+*.p12
+*.mobileprovision
+google-services.json
+GoogleService-Info.plist

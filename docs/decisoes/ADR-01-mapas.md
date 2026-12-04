@@ -97,3 +97,21 @@ Leaflet + tiles do OpenStreetMap (`src/services/mapaHtml.js`), sem chave,
 sem cartão de crédito. Quando a chave do Google existir, troca-se só o
 conteúdo de `MapaClinicaScreen.js` pelo `MapView` do `react-native-maps` —
 a fonte das coordenadas (`geocoding.js`) não muda.
+
+## Adendo — 2026-12-03
+
+Troca o substituto temporário: em vez de Leaflet + tiles OpenStreetMap, o
+`WebView` agora carrega o **embed público do Google Maps**
+(`https://maps.google.com/maps?q=LAT,LNG&z=16&output=embed`), gerado em
+`src/services/mapaHtml.js`. Continua sem exigir chave de API nem conta com
+faturamento — o parâmetro `output=embed` é a mesma URL que o botão
+"Compartilhar → Incorporar mapa" do Google Maps gera para qualquer site,
+sem autenticação.
+
+Isso resolve a objeção da Opção 1 original (exigir cartão de crédito) sem
+abandonar o visual/marca do Google Maps, mas mantém uma limitação: esse
+embed não tem o SDK nativo por trás (sem camada de marcador customizável,
+sem clusterização, sem rota — só o mapa com um marcador no ponto pedido).
+Se a squad precisar de rota até a clínica ou marcadores customizados no
+futuro, aí sim vale migrar para o `MapView` do `react-native-maps` com
+chave de API, como descrito na decisão original.
