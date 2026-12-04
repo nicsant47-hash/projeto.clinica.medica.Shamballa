@@ -44,6 +44,7 @@ export default function App() {
   const [telaAtual, setTelaAtual] = useState(TELAS.LOGIN);
   const [medicoLogadoId, setMedicoLogadoId] = useState(null);
   const [coordenadasClinica, setCoordenadasClinica] = useState(null);
+  const [origemMapa, setOrigemMapa] = useState(TELAS.SOBRE_CLINICA);
 
   return (
     <SafeAreaView style={styles.container}>
@@ -78,6 +79,7 @@ export default function App() {
           onVoltarParaLogin={() => setTelaAtual(TELAS.LOGIN)}
           onVerMapa={(coordenadas) => {
             setCoordenadasClinica(coordenadas);
+            setOrigemMapa(TELAS.SOBRE_CLINICA);
             setTelaAtual(TELAS.MAPA_CLINICA);
           }}
         />
@@ -86,7 +88,7 @@ export default function App() {
       {telaAtual === TELAS.MAPA_CLINICA && (
         <MapaClinicaScreen
           coordenadas={coordenadasClinica}
-          onVoltar={() => setTelaAtual(TELAS.SOBRE_CLINICA)}
+          onVoltar={() => setTelaAtual(origemMapa)}
         />
       )}
 
@@ -110,7 +112,14 @@ export default function App() {
       )}
 
       {telaAtual === TELAS.AREA_PACIENTE && (
-        <AreaPacienteScreen onSair={() => setTelaAtual(TELAS.LOGIN)} />
+        <AreaPacienteScreen
+          onSair={() => setTelaAtual(TELAS.LOGIN)}
+          onVerMapa={(coordenadas) => {
+            setCoordenadasClinica(coordenadas);
+            setOrigemMapa(TELAS.AREA_PACIENTE);
+            setTelaAtual(TELAS.MAPA_CLINICA);
+          }}
+        />
       )}
 
       {telaAtual === TELAS.SINCRONIZACAO && (

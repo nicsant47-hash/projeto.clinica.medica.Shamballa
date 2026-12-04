@@ -51,6 +51,32 @@ export function adicionarConsulta({ medicoId, horario }) {
   return consulta;
 }
 
+// Edita médico e/ou horário de uma consulta existente. Retorna a consulta
+// atualizada, ou null se o id não existir ou o horário for inválido.
+export function editarConsulta(id, { medicoId, horario }) {
+  const intervalo = interpretarHorario(horario);
+  if (!intervalo) return null;
+
+  const existe = consultas.some((c) => c.id === id);
+  if (!existe) return null;
+
+  let atualizada = null;
+  consultas = consultas.map((c) => {
+    if (c.id !== id) return c;
+    atualizada = { ...c, medicoId, ...intervalo };
+    return atualizada;
+  });
+  return atualizada;
+}
+
+export function excluirConsulta(id) {
+  const existe = consultas.some((c) => c.id === id);
+  if (!existe) return false;
+
+  consultas = consultas.filter((c) => c.id !== id);
+  return true;
+}
+
 export function obterSolicitacoesPendentes() {
   return solicitacoes.filter((s) => s.status === "PENDENTE");
 }

@@ -1,14 +1,25 @@
 import { useMemo, useState } from "react";
-import { View, Text, TouchableOpacity, StyleSheet, FlatList, TextInput } from "react-native";
+import { View, Text, TouchableOpacity, StyleSheet, FlatList, TextInput, Alert } from "react-native";
 
 import { nomeMedico, NOMES_MEDICOS } from "../services/agenda";
 import {
   obterConsultas,
   adicionarConsulta,
+  editarConsulta,
+  excluirConsulta,
   obterSolicitacoesPendentes,
   aceitarSolicitacao,
 } from "../services/agendaStore";
 import { detectarConflitos } from "../services/processamento";
+
+function paraCampoHorario(isoString) {
+  const data = new Date(isoString);
+  const dia = String(data.getDate()).padStart(2, "0");
+  const mes = String(data.getMonth() + 1).padStart(2, "0");
+  const hora = String(data.getHours()).padStart(2, "0");
+  const minuto = String(data.getMinutes()).padStart(2, "0");
+  return `${dia}/${mes} ${hora}:${minuto}`;
+}
 
 function formatarHorario(isoString) {
   const data = new Date(isoString);
@@ -37,6 +48,7 @@ export default function AreaLogadaScreen({
   const [medicoNovaConsulta, setMedicoNovaConsulta] = useState(Object.keys(NOMES_MEDICOS)[0]);
   const [horarioNovaConsulta, setHorarioNovaConsulta] = useState("");
   const [erroForm, setErroForm] = useState("");
+  const [consultaEditandoId, setConsultaEditandoId] = useState(null);
 
   const idsEmConflito = useMemo(() => {
     const conflitos = detectarConflitos(consultas);
@@ -49,10 +61,15 @@ export default function AreaLogadaScreen({
   }, [consultas]);
 
   function handleAdicionarConsulta() {
-    const consulta = adicionarConsulta({
-      medicoId: medicoNovaConsulta,
-      horario: horarioNovaConsulta,
-    });
+    const consulta = consultaEditandoId
+      ? editarConsulta(consultaEditandoId, {
+          medicoId: medicoNovaConsulta,
+          horario: horarioNovaConsulta,
+        })
+      : adicionarConsulta({
+          medicoId: medicoNovaConsulta,
+          horario: horarioNovaConsulta,
+        });
 
     if (!consulta) {
       setErroForm("Use o formato DD/MM HH:MM, ex: 25/12 14:30");
@@ -63,6 +80,37 @@ export default function AreaLogadaScreen({
     setHorarioNovaConsulta("");
     setErroForm("");
     setMostrarForm(false);
+    setConsultaEditandoId(null);
+  }
+
+  function handleIniciarEdicao(consulta) {
+    setConsultaEditandoId(consulta.id);
+    setMedicoNovaConsulta(consulta.medicoId);
+    setHorarioNovaConsulta(paraCampoHorario(consulta.inicio));
+    setErroForm("");
+    setMostrarForm(true);
+  }
+
+  function handleCancelarForm() {
+    setMostrarForm(false);
+    setConsultaEditandoId(null);
+    setHorarioNovaConsulta("");
+    setErroForm("");
+  }
+
+  function handleExcluirConsulta(id) {
+    Alert.alert("Excluir consulta", "Tem certeza que deseja excluir esta consulta?", [
+      { text: "Cancelar", style: "cancel" },
+      {
+        text: "Excluir",
+        style: "destructive",
+        onPress: () => {
+          excluirConsulta(id);
+          setConsultas(obterConsultas());
+          if (consultaEditandoId === id) handleCancelarForm();
+        },
+      },
+    ]);
   }
 
   function handleAceitarSolicitacao(id) {
@@ -104,7 +152,7 @@ export default function AreaLogadaScreen({
       <View style={styles.linhaBotoes}>
         <TouchableOpacity
           style={[styles.botaoSecundario, styles.botaoMeio]}
-          onPress={() => setMostrarForm((atual) => !atual)}
+          onPress={() => (mostrarForm ? handleCancelarForm() : setMostrarForm(true))}
         >
           <Text style={styles.textoBotaoSecundario}>
             {mostrarForm ? "Cancelar" : "+ Nova consulta"}
@@ -151,7 +199,9 @@ export default function AreaLogadaScreen({
           {erroForm ? <Text style={styles.erro}>{erroForm}</Text> : null}
 
           <TouchableOpacity style={styles.botaoPrimario} onPress={handleAdicionarConsulta}>
-            <Text style={styles.textoBotaoPrimario}>Cadastrar consulta</Text>
+            <Text style={styles.textoBotaoPrimario}>
+              {consultaEditandoId ? "Salvar alterações" : "Cadastrar consulta"}
+            </Text>
           </TouchableOpacity>
         </View>
       )}
@@ -169,6 +219,20 @@ export default function AreaLogadaScreen({
                 {emConflito && <Text style={styles.badgeConflito}>⚠ Conflito</Text>}
               </View>
               <Text style={styles.itemMedico}>{nomeMedico(item.medicoId)}</Text>
+              <View style={styles.itemAcoes}>
+                <TouchableOpacity
+                  style={styles.botaoAcaoItem}
+                  onPress={() => handleIniciarEdicao(item)}
+                >
+                  <Text style={styles.textoBotaoAcaoItem}>✏️ Editar</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.botaoAcaoItem}
+                  onPress={() => handleExcluirConsulta(item.id)}
+                >
+                  <Text style={[styles.textoBotaoAcaoItem, styles.textoExcluir]}>🗑 Excluir</Text>
+                </TouchableOpacity>
+              </View>
             </View>
           );
         }}
@@ -290,6 +354,10 @@ const styles = StyleSheet.create({
   itemHorario: { fontSize: 15, fontWeight: "600", color: "#263238" },
   badgeConflito: { fontSize: 12, color: "#EF6C00", fontWeight: "600" },
   itemMedico: { fontSize: 13, color: "#607D8B", marginTop: 2 },
+  itemAcoes: { flexDirection: "row", gap: 16, marginTop: 8 },
+  botaoAcaoItem: { paddingVertical: 2 },
+  textoBotaoAcaoItem: { fontSize: 12.5, color: "#1565C0", fontWeight: "600" },
+  textoExcluir: { color: "#D32F2F" },
   botaoSair: {
     marginTop: 12,
     borderWidth: 1.5,

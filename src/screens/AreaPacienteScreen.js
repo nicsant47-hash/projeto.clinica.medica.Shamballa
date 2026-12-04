@@ -8,7 +8,7 @@ import { criarSolicitacao } from "../services/agendaStore";
 // Tela do paciente: vê a localização da clínica e pode requisitar uma
 // consulta. Sem backend de agenda ainda — a solicitação só confirma na
 // hora (como o cadastro de médico), a clínica entra em contato depois.
-export default function AreaPacienteScreen({ onSair }) {
+export default function AreaPacienteScreen({ onSair, onVerMapa }) {
   const [medicoId, setMedicoId] = useState(Object.keys(NOMES_MEDICOS)[0]);
   const [horarioDesejado, setHorarioDesejado] = useState("");
   const [erro, setErro] = useState("");
@@ -28,7 +28,7 @@ export default function AreaPacienteScreen({ onSair }) {
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.conteudo}>
       <Text style={styles.titulo}>📍 Localização da clínica</Text>
-      <LocalizacaoClinica />
+      <LocalizacaoClinica onVerMapa={onVerMapa} />
 
       <Text style={[styles.titulo, styles.tituloSecao]}>🗓 Solicitar consulta</Text>
 
